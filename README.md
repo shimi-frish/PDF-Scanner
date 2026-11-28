@@ -12,7 +12,7 @@
 
 ## הפעלה ב-GitHub Pages
 1. Settings ← Pages ← Source: **Deploy from a branch** ← `main` / `(root)`.
-2. פותחים בטלפון את הכתובת `https://<user>.github.io/<repo>/`.
+2. פותחים בטלפון את הכתובת <https://shimi-frish.github.io/PDF-Scanner/>.
 3. אנדרואיד (Chrome): תפריט ⋮ ← "התקנת האפליקציה". אייפון (Safari): שיתוף ← "הוסף למסך הבית".
 
 המצלמה דורשת HTTPS (GitHub Pages מספק אותו). לבדיקה במחשב: `python3 -m http.server` ופתיחת `localhost:8000`.
