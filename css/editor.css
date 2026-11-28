@@ -1,0 +1,269 @@
+  :root{
+    --desk:#23272E;         /* שולחן עבודה כהה */
+    --desk-deep:#1B1F25;
+    --paper:#FBFAF7;        /* נייר */
+    --ink:#2A2E35;
+    --line:#3A404A;
+    --tape:#F2B705;         /* סרט סימון צהוב */
+    --tape-ink:#3E3200;
+    --soft:#AEB6C2;
+    --ok:#5FBF77;
+    --danger:#E5604C;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Heebo',sans-serif;
+    background:
+      radial-gradient(1200px 500px at 80% -10%, #2C323B 0%, transparent 60%),
+      var(--desk);
+    color:var(--paper);
+    min-height:100vh;
+  }
+  header{
+    padding:28px 32px 18px;
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  }
+  header h1{
+    font-family:'Frank Ruhl Libre',serif;
+    font-weight:700;font-size:1.9rem;letter-spacing:.01em;
+  }
+  header h1 em{font-style:normal;color:var(--tape)}
+  header p{color:var(--soft);font-size:.9rem}
+
+  main{max-width:1100px;margin:0 auto;padding:24px 24px 80px}
+
+  /* --- אזור טעינה --- */
+  #dropzone{
+    border:2px dashed var(--line);
+    border-radius:var(--radius);
+    padding:56px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    background:var(--desk-deep);
+  }
+  #dropzone.drag{border-color:var(--tape);background:#262B33}
+  #dropzone .big{font-family:'Frank Ruhl Libre',serif;font-size:1.35rem;margin-bottom:8px}
+  #dropzone .small{color:var(--soft);font-size:.9rem}
+  #dropzone kbd{
+    background:var(--tape);color:var(--tape-ink);
+    padding:2px 10px;border-radius:6px;font-family:inherit;font-weight:700;
+  }
+
+  /* --- סרגל פעולות --- */
+  #toolbar{
+    display:none;
+    position:sticky;top:0;z-index:20;
+    background:rgba(27,31,37,.92);backdrop-filter:blur(6px);
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 14px;margin-bottom:20px;
+    gap:10px;flex-wrap:wrap;align-items:center;
+  }
+  #toolbar.show{display:flex}
+  .btn{
+    font-family:'Heebo',sans-serif;font-weight:500;font-size:.9rem;
+    border:1px solid var(--line);background:#2B3038;color:var(--paper);
+    padding:8px 14px;border-radius:8px;cursor:pointer;
+    transition:background .12s,border-color .12s;
+  }
+  .btn:hover{background:#333945;border-color:#4A515C}
+  .btn:focus-visible{outline:2px solid var(--tape);outline-offset:2px}
+  .btn.primary{background:var(--tape);border-color:var(--tape);color:var(--tape-ink);font-weight:700}
+  .btn.primary:hover{background:#FFC61A}
+  .btn:disabled{opacity:.45;cursor:default}
+  #toolbar .spacer{flex:1}
+  #fileInfo{color:var(--soft);font-size:.85rem}
+
+  /* --- דחיסה --- */
+  #compressPanel{
+    display:none;border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--desk-deep);padding:16px;margin-bottom:20px;
+  }
+  #compressPanel.show{display:block}
+  #compressPanel h2{font-family:'Frank Ruhl Libre',serif;font-size:1.1rem;margin-bottom:10px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+  .opt input{margin-top:4px;accent-color:var(--tape)}
+  .opt .t{font-weight:500}
+  .opt .d{color:var(--soft);font-size:.85rem}
+  #qualityRow{display:none;gap:16px;flex-wrap:wrap;align-items:center;padding:10px 26px 4px}
+  #qualityRow.show{display:flex}
+  #qualityRow label{font-size:.85rem;color:var(--soft)}
+  input[type=range]{accent-color:var(--tape);width:180px;vertical-align:middle}
+  select{
+    background:#2B3038;color:var(--paper);border:1px solid var(--line);
+    border-radius:6px;padding:6px 8px;font-family:inherit;
+  }
+
+  /* --- רשת עמודים: שולחן האור --- */
+  #pages{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:18px;
+  }
+  .card{
+    background:var(--paper);color:var(--ink);
+    border-radius:6px;
+    box-shadow:0 3px 10px rgba(0,0,0,.45);
+    padding:8px 8px 6px;
+    position:relative;
+    cursor:grab;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(0,0,0,.55)}
+  .card.dragging{opacity:.35}
+  .card.over{outline:3px solid var(--tape);outline-offset:2px}
+  .card img,.card .blankface{
+    width:100%;display:block;border:1px solid #E3E1DA;border-radius:3px;background:#fff;
+    aspect-ratio:1/1.414;object-fit:contain;
+  }
+  .card .blankface{
+    display:flex;align-items:center;justify-content:center;
+    color:#B9B6AC;font-size:.8rem;
+  }
+  .card .num{
+    position:absolute;top:-9px;inset-inline-start:-9px;
+    background:var(--tape);color:var(--tape-ink);
+    font-weight:700;font-size:.75rem;
+    min-width:24px;height:24px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 5px rgba(0,0,0,.4);
+  }
+  .card .acts{
+    display:flex;justify-content:space-between;align-items:center;
+    padding-top:6px;gap:2px;
+  }
+  .icobtn{
+    border:none;background:transparent;cursor:pointer;
+    font-size:.95rem;line-height:1;padding:4px 6px;border-radius:5px;color:#6B7280;
+  }
+  .icobtn:hover{background:#EDEBE4;color:var(--ink)}
+  .icobtn.del:hover{background:#FBE4E0;color:var(--danger)}
+  .icobtn:focus-visible{outline:2px solid var(--tape)}
+
+  /* --- שורת סטטוס/תוצאה --- */
+  #status{
+    display:none;margin-top:22px;border:1px solid var(--line);
+    border-radius:var(--radius);background:var(--desk-deep);
+    padding:16px;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  #status.show{display:flex}
+  #status .msg{font-size:.95rem}
+  #status .delta{color:var(--ok);font-weight:700}
+  progress{width:200px;accent-color:var(--tape)}
+  a.dl{
+    background:var(--ok);color:#0E2415;text-decoration:none;font-weight:700;
+    padding:9px 16px;border-radius:8px;
+  }
+  /* --- חתימות --- */
+  .card .face{position:relative}
+  .card .sigmark{position:absolute;pointer-events:none}
+  .card .sigmark img{width:100%;display:block}
+  .modal{
+    position:fixed;inset:0;z-index:50;display:none;
+    align-items:center;justify-content:center;
+    background:rgba(0,0,0,.6);padding:16px;
+  }
+  .modal:not(.show){pointer-events:none !important;display:none !important}
+  .modal.show{display:flex !important}
+  .modal .box{
+    background:var(--desk-deep);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;max-width:560px;width:100%;
+    max-height:92vh;overflow:auto;
+  }
+  .modal h2{font-family:'Frank Ruhl Libre',serif;font-size:1.15rem;margin-bottom:12px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs .btn.active{background:var(--tape);color:var(--tape-ink);border-color:var(--tape);font-weight:700}
+  .tabpane{display:none}
+  .tabpane.show{display:block}
+  #sigPad{background:#fff;border-radius:8px;width:100%;touch-action:none;cursor:crosshair;display:block}
+  #sigTypeInput{
+    width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);
+    background:#2B3038;color:var(--paper);font-size:1.4rem;font-family:'Frank Ruhl Libre',serif;
+  }
+  .modal .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .hint{color:var(--soft);font-size:.85rem;margin-top:8px}
+  #placeWrap{position:relative;margin:0 auto;max-width:100%}
+  #placeWrap img.pg{width:100%;display:block;border-radius:4px;border:1px solid var(--line)}
+  #sigGhost{
+    position:absolute;cursor:move;outline:2px dashed var(--tape);outline-offset:2px;
+    touch-action:none;
+  }
+  #sigGhost img{width:100%;height:auto;display:block;pointer-events:none}
+  #pages.placing .card{outline:2px dashed var(--tape);outline-offset:3px;cursor:copy}
+  #placingBanner{
+    display:none;background:var(--tape);color:var(--tape-ink);font-weight:700;
+    padding:10px 14px;border-radius:8px;margin-bottom:16px;
+  }
+  #placingBanner.show{display:flex;align-items:center;gap:12px;justify-content:space-between}
+  #placingBanner button{
+    border:none;background:rgba(0,0,0,.15);border-radius:6px;
+    padding:6px 12px;cursor:pointer;font-weight:700;font-family:inherit;
+  }
+  /* --- OCR --- */
+  #ocrText{
+    width:100%;min-height:220px;margin-top:12px;
+    background:#fff;color:var(--ink);border:1px solid var(--line);
+    border-radius:8px;padding:12px;font-family:'Heebo',sans-serif;font-size:.9rem;
+    resize:vertical;
+  }
+  #ocrStatus{color:var(--soft);font-size:.85rem;min-height:1.2em;margin-top:10px}
+  #ocrProg{width:100%;margin-top:6px}
+  .field{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--soft)}
+  .field input[type=text]{
+    background:#2B3038;color:var(--paper);border:1px solid var(--line);
+    border-radius:6px;padding:8px;font-family:inherit;
+  }
+  .card.sel{outline:3px solid var(--ok);outline-offset:2px}
+  .card .pick{
+    position:absolute;top:-9px;inset-inline-end:-9px;z-index:3;
+    width:24px;height:24px;border-radius:50%;
+    border:2px solid #fff;background:#fff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 5px rgba(0,0,0,.4);padding:0;
+  }
+  .card .pick.on{background:var(--ok);border-color:var(--ok);color:#0E2415;font-weight:700}
+  .card .pick:focus-visible{outline:2px solid var(--tape);outline-offset:2px}
+
+  /* --- סרגל בחירה --- */
+  #selbar{
+    display:none;gap:10px;flex-wrap:wrap;align-items:center;
+    background:#28303A;border:1px solid var(--ok);border-radius:var(--radius);
+    padding:10px 14px;margin-bottom:16px;
+  }
+  #selbar.show{display:flex}
+  #selbar .cnt{font-weight:700;color:var(--ok)}
+  #selbar .spacer{flex:1}
+
+  @media (prefers-reduced-motion: reduce){
+    .card,.btn,#dropzone{transition:none}
+    .card:hover{transform:none}
+  }
+  @media (max-width:520px){
+    header{padding:20px 16px 14px}
+    main{padding:16px 12px 60px}
+    #pages{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px}
+  }
+
+  header .btn{text-decoration:none;align-self:center}
+  a.btn{display:inline-block}
+  #autoPanel{display:none;gap:12px;flex-wrap:wrap;align-items:center;background:var(--desk-deep);
+    border:1px solid var(--tape);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;line-height:1.6}
+  #autoPanel.show{display:flex}
+  #autoMsg{flex:1;min-width:200px;white-space:pre-line}
+  [hidden]{display:none !important}
+  @media (max-width:700px){
+    #toolbar{flex-wrap:nowrap;overflow-x:auto;padding:10px}
+    #toolbar .btn{white-space:nowrap;flex-shrink:0;min-height:44px}
+    #toolbar .spacer,#fileInfo{display:none}
+    #toolbar #exportBtn{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:16px;right:16px;
+      min-height:50px;font-size:1.05rem;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+    #toolbar.show{backdrop-filter:none}
+    main{padding-bottom:110px !important}
+    #pages{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+    .card .acts{flex-wrap:wrap;justify-content:center}
+    .icobtn{min-width:40px;min-height:38px}
+    .card .pick{width:32px;height:32px}
+  }

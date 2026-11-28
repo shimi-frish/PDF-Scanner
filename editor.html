@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1B1F25">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; font-src 'self' data:">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>סדנת PDF — עריכה ודחיסה</title>
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+<header>
+  <a class="btn" href="./">📷 למצלמה</a>
+  <h1>סדנת <em>PDF</em></h1>
+  <p>טעינה · סידור עמודים · הוספה ומחיקה · חתימות · דחיסה — הכל בדפדפן, שום קובץ לא עוזב את המכשיר</p>
+</header>
+
+<main>
+  <div id="dropzone" tabindex="0" role="button" aria-label="טעינת קובץ PDF">
+    <div class="big">גררו לכאן קובץ PDF</div>
+    <div class="small">או <kbd>לחצו לבחירה</kbd> מהמחשב</div>
+    <input type="file" id="fileInput" accept="application/pdf" hidden>
+  </div>
+  <div id="orStart" style="text-align:center;margin-top:16px">
+    <button class="btn" id="startEmptyBtn">🖼→📄 או התחילו ישר מתמונות — בלי צורך ב-PDF ראשוני</button>
+  </div>
+
+  <div id="toolbar">
+    <button class="btn primary" id="autoBtn" title="בדיקת כל העמודים והוספת טקסט לחיפוש היכן שחסר">✨ טיפול אוטומטי</button>
+    <button class="btn" id="camBtn">📷 צילום עמוד</button>
+    <button class="btn" id="newFileBtn" title="פתיחת קובץ אחר">📂 קובץ חדש</button>
+    <button class="btn" id="undoBtn" title="ביטול הפעולה האחרונה (Ctrl+Z)" disabled>↶ ביטול</button>
+    <button class="btn" id="addBlankBtn">+ עמוד ריק</button>
+    <button class="btn" id="addPdfBtn">+ עמודים מ־PDF אחר</button>
+    <button class="btn" id="addImgBtn">+ תמונות</button>
+    <button class="btn" id="img2pdfBtn">🖼→📄 תמונות ל-PDF עם OCR</button>
+    <button class="btn" id="sigBtn">✍ חתימה</button>
+    <button class="btn" id="ocrBtn">🔍 טקסט</button>
+    <button class="btn" id="splitBtn">✂ פיצול</button>
+    <button class="btn" id="imgExpBtn">🖼 ייצוא JPG/PNG</button>
+    <button class="btn" id="toggleCompress">⚙ דחיסה</button>
+    <span class="spacer"></span>
+    <span id="fileInfo"></span>
+    <button class="btn primary" id="exportBtn">שמירת הקובץ</button>
+    <input type="file" id="appendInput" accept="application/pdf" hidden>
+    <input type="file" id="addImgInput" accept="image/*" multiple hidden>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+  </div>
+
+  <div id="compressPanel">
+    <h2>אפשרויות דחיסה</h2>
+    <label class="opt">
+      <input type="radio" name="cmode" value="none" checked>
+      <span><span class="t">ללא דחיסה</span><br><span class="d">שמירה מחדש של המבנה בלבד. איכות זהה למקור, לפעמים חוסך מעט נפח.</span></span>
+    </label>
+    <label class="opt">
+      <input type="radio" name="cmode" value="image">
+      <span><span class="t">דחיסה חזקה (המרה לתמונות)</span><br><span class="d">כל עמוד מומר לתמונת JPEG. חיסכון גדול בנפח — אך הטקסט מפסיק להיות ניתן לחיפוש והעתקה.</span></span>
+    </label>
+    <div id="qualityRow">
+      <label>איכות תמונה
+        <input type="range" id="quality" min="20" max="95" value="70">
+        <span id="qualityVal">70</span>
+      </label>
+      <label>רזולוציה
+        <select id="scale">
+          <option value="1">רגילה (72dpi)</option>
+          <option value="1.5" selected>בינונית (108dpi)</option>
+          <option value="2">גבוהה (144dpi)</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div id="placingBanner">
+    <span>החתימה מוכנה — לחצו על עמוד כדי למקם אותה</span>
+    <button id="placingCancel">סיום</button>
+  </div>
+
+  <div id="autoPanel" role="status">
+    <span id="autoMsg"></span>
+    <progress id="autoProg" max="100" value="0" hidden></progress>
+    <label class="field" id="autoLangField">שפה <select id="autoLang"></select></label>
+    <button class="btn primary" id="autoGo">התחלה</button>
+    <button class="btn" id="autoStop" hidden>עצירה</button>
+    <button class="btn" id="autoClose">סגירה</button>
+  </div>
+
+  <div id="selbar">
+    <span class="cnt" id="selCount">0 נבחרו</span>
+    <button class="btn" id="selRotate">⟳ סיבוב</button>
+    <button class="btn" id="selDelete">✕ מחיקה</button>
+    <button class="btn" id="selAll">בחירת הכל</button>
+    <span class="spacer"></span>
+    <button class="btn" id="selClear">ביטול בחירה</button>
+  </div>
+
+  <div id="pages"></div>
+
+  <div id="status">
+    <span class="msg" id="statusMsg"></span>
+    <progress id="prog" max="100" value="0" hidden></progress>
+    <span class="delta" id="delta"></span>
+    <a class="dl" id="dlLink" hidden download="edited.pdf">הורדת הקובץ ⬇</a>
+    <button class="btn" id="shareBtn" hidden>שיתוף</button>
+  </div>
+</main>
+
+<div class="modal" id="sigModal">
+  <div class="box">
+    <h2>יצירת חתימה</h2>
+    <div class="tabs">
+      <button class="btn active" data-tab="draw">✏ ציור</button>
+      <button class="btn" data-tab="type">⌨ הקלדה</button>
+      <button class="btn" data-tab="img">🖼 תמונה</button>
+    </div>
+    <div class="tabpane show" data-pane="draw">
+      <canvas id="sigPad" width="520" height="200"></canvas>
+      <div class="row"><button class="btn" id="sigClear">ניקוי</button></div>
+    </div>
+    <div class="tabpane" data-pane="type">
+      <input id="sigTypeInput" placeholder="הקלידו את שמכם">
+      <p class="hint">החתימה תיווצר בכתב סריפי.</p>
+    </div>
+    <div class="tabpane" data-pane="img">
+      <button class="btn" id="sigImgBtn">בחירת קובץ תמונה…</button>
+      <input type="file" id="sigImgInput" accept="image/png,image/jpeg" hidden>
+      <p class="hint" id="sigImgName">מומלץ PNG עם רקע שקוף (למשל סריקה של חתימה).</p>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="sigUse">המשך למיקום ←</button>
+      <button class="btn" id="sigCancel">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="placeModal">
+  <div class="box" style="max-width:720px">
+    <h2>מיקום החתימה — גררו למקום הרצוי</h2>
+    <div id="placeWrap">
+      <img class="pg" id="placePageImg" alt="תצוגת עמוד">
+      <div id="sigGhost"><img id="sigGhostImg" alt="חתימה"></div>
+    </div>
+    <div class="row">
+      <label style="color:var(--soft);font-size:.85rem">גודל
+        <input type="range" id="sigSize" min="8" max="60" value="25">
+      </label>
+      <span style="flex:1"></span>
+      <button class="btn primary" id="placeConfirm">✓ הטבעת החתימה</button>
+      <button class="btn" id="placeCancel">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="ocrModal">
+  <div class="box" style="max-width:640px">
+    <h2>חילוץ וזיהוי טקסט</h2>
+    <div class="row" style="margin-top:0">
+      <span class="field">שיטה
+        <select id="ocrMethod">
+          <option value="native" selected>שכבת טקסט מקורית (מהיר)</option>
+          <option value="ocr">זיהוי אופטי OCR (לסריקות)</option>
+        </select>
+      </span>
+      <span class="field">שפה
+        <select id="ocrLang">
+          <option value="heb+eng" selected>עברית + אנגלית</option>
+          <option value="heb">עברית</option>
+          <option value="eng">אנגלית</option>
+          <option value="fra">צרפתית</option>
+          <option value="fra+eng">צרפתית + אנגלית</option>
+          <option value="heb+fra">עברית + צרפתית</option>
+        </select>
+      </span>
+      <span class="field" style="flex:1;min-width:160px">עמודים
+        <input type="text" id="ocrRange" placeholder="הכל (או למשל: 1,3-5)">
+      </span>
+      <button class="btn primary" id="ocrRun" style="align-self:flex-end">חילוץ</button>
+    </div>
+    <p class="hint" style="margin-top:6px">שכבת טקסט מקורית מתאימה ל־PDF דיגיטלי (מיידי ומדויק). אם התוצאה ריקה — המסמך כנראה סרוק, עברו ל־OCR.</p>
+    <div id="ocrStatus"></div>
+    <progress id="ocrProg" max="100" value="0" hidden></progress>
+    <textarea id="ocrText" dir="auto" readonly placeholder="הטקסט המזוהה יופיע כאן…"></textarea>
+    <div class="row" id="ocrActions" style="display:none">
+      <button class="btn" id="ocrCopy">העתקת הטקסט</button>
+      <button class="btn" id="ocrDownload">הורדה כקובץ טקסט</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="ocrClose">סגירה</button>
+    </div>
+    <div class="row" id="ocrCloseRow">
+      <span style="flex:1"></span>
+      <button class="btn" id="ocrClose2">סגירה</button>
+    </div>
+    <p class="hint">הזיהוי רץ כולו בטלפון או בדפדפן. בפעם הראשונה בכל שפה נדרש חיבור לרשת.</p>
+  </div>
+</div>
+
+<div class="modal" id="imgExpModal">
+  <div class="box" style="max-width:640px">
+    <h2>ייצוא עמודים כתמונות</h2>
+    <div class="row" style="margin-top:0">
+      <span class="field">פורמט
+        <select id="imgFormat">
+          <option value="jpg" selected>JPG</option>
+          <option value="png">PNG</option>
+        </select>
+      </span>
+      <span class="field">רזולוציה
+        <select id="imgScale">
+          <option value="1">רגילה (72dpi)</option>
+          <option value="2" selected>גבוהה (144dpi)</option>
+          <option value="3">גבוהה מאוד (216dpi)</option>
+        </select>
+      </span>
+      <span class="field" style="flex:1;min-width:160px">עמודים
+        <input type="text" id="imgRange" placeholder="הכל (או: 1,3-5)">
+      </span>
+    </div>
+    <div class="row" id="imgQualityRow">
+      <label style="color:var(--soft);font-size:.85rem">איכות JPG
+        <input type="range" id="imgQuality" min="20" max="95" value="85">
+        <span id="imgQualityVal">85</span>
+      </label>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="imgRun">ייצוא</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="imgClose">סגירה</button>
+    </div>
+    <div id="imgStatus" class="hint"></div>
+    <progress id="imgProg" max="100" value="0" hidden style="width:100%"></progress>
+    <p class="hint">עמוד אחד יורד כקובץ תמונה בודד; כמה עמודים נארזים יחד בקובץ ZIP. חתימות וסיבובים נכללים בתמונות.</p>
+  </div>
+</div>
+
+<div class="modal" id="splitModal">
+  <div class="box" style="max-width:600px">
+    <h2>פיצול המסמך</h2>
+    <div class="row" style="margin-top:0">
+      <span class="field">מצב
+        <select id="splitMode">
+          <option value="one" selected>קובץ PDF אחד מהעמודים שנבחרו</option>
+          <option value="each">כל עמוד לקובץ נפרד (ZIP)</option>
+        </select>
+      </span>
+      <span class="field" style="flex:1;min-width:160px">עמודים
+        <input type="text" id="splitRange" placeholder="הכל (או: 1,3-5)">
+      </span>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="splitRun">פיצול</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="splitClose">סגירה</button>
+    </div>
+    <div id="splitStatus" class="hint"></div>
+    <progress id="splitProg" max="100" value="0" hidden style="width:100%"></progress>
+    <p class="hint">הפיצול נעשה ללא אובדן איכות ושומר סיבובים וחתימות. לדוגמה: "1-3" יפיק קובץ עם שלושת העמודים הראשונים; במצב קבצים נפרדים כל עמוד בטווח יהפוך ל־PDF משלו.</p>
+  </div>
+</div>
+
+<div class="modal" id="img2pdfModal">
+  <div class="box" style="max-width:640px">
+    <h2>תמונות ל-PDF עם OCR</h2>
+    <div class="row" style="margin-top:0">
+      <button class="btn" id="img2pdfPick">בחירת תמונות…</button>
+      <span class="hint" id="img2pdfCount">לא נבחרו תמונות</span>
+    </div>
+    <input type="file" id="img2pdfInput" accept="image/*" multiple hidden>
+    <label class="opt">
+      <input type="checkbox" id="img2pdfOcrToggle" checked>
+      <span><span class="t">יצירת שכבת טקסט לחיפוש (OCR)</span><br>
+      <span class="d">הטקסט בתמונות הופך לניתן לחיפוש והעתקה בתוך ה־PDF. השכבה בלתי-נראית ולא משנה את מראה העמוד. לוקח יותר זמן לכל תמונה.</span></span>
+    </label>
+    <div class="row" id="img2pdfLangRow">
+      <span class="field">שפה
+        <select id="img2pdfLang">
+          <option value="heb+eng" selected>עברית + אנגלית</option>
+          <option value="heb">עברית</option>
+          <option value="eng">אנגלית</option>
+          <option value="fra">צרפתית</option>
+          <option value="fra+eng">צרפתית + אנגלית</option>
+          <option value="heb+fra">עברית + צרפתית</option>
+        </select>
+      </span>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="img2pdfRun">הוספה למסמך</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="img2pdfClose">סגירה</button>
+    </div>
+    <div id="img2pdfStatus" class="hint"></div>
+    <progress id="img2pdfProg" max="100" value="0" hidden style="width:100%"></progress>
+    <p class="hint">שכבת הטקסט נשמרת גם אם מסובבים את העמוד.</p>
+  </div>
+</div>
+
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="js/store.js"></script>
+<script src="js/imaging.js"></script>
+<script src="js/ocr.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

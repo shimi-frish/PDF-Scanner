@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B1F25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="סורק PDF">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; worker-src 'self' blob:">
+<title>סורק PDF</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/scanner.css">
+</head>
+<body>
+
+<!-- ═══ מצלמה ═══ -->
+<section class="screen" id="scrCamera">
+  <header class="camtop">
+    <a class="chip" href="editor.html">עריכת PDF</a>
+    <button class="chip" id="autoBtn" aria-pressed="false">צילום אוטומטי: כבוי</button>
+    <button class="chip" id="torchBtn" hidden aria-pressed="false">פנס</button>
+  </header>
+  <div class="viewport" id="viewport">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <div class="camnote" id="camNote" hidden>
+      <p id="camMsg"></p>
+      <button class="btn primary" id="camRetry">הפעלת המצלמה</button>
+      <button class="btn" id="camNative">צילום דרך מצלמת הטלפון</button>
+    </div>
+    <div class="flash" id="flash"></div>
+  </div>
+  <footer class="camfoot">
+    <button class="side" id="galleryBtn"><span class="ico">▦</span>מהגלריה</button>
+    <button class="shutter" id="shutter" aria-label="צילום עמוד" disabled></button>
+    <button class="side" id="doneBtn" disabled>
+      <span class="thumb" id="lastThumb"><span id="pageCount">0</span></span>סיום
+    </button>
+  </footer>
+  <input type="file" id="galleryInput" accept="image/*" multiple hidden>
+  <input type="file" id="nativeInput" accept="image/*" capture="environment" hidden>
+</section>
+
+<!-- ═══ סקירת העמודים ═══ -->
+<section class="screen" id="scrReview" hidden>
+  <header class="bar">
+    <button class="chip" id="moreBtn">＋ עוד עמודים</button>
+    <h1>המסמך</h1>
+    <button class="chip danger" id="discardBtn">מחיקה</button>
+  </header>
+  <div class="scroll">
+    <p class="hint">הקשה על עמוד פותחת תיקון חיתוך, סיבוב ומראה.</p>
+    <div class="grid" id="grid"></div>
+    <label class="field">שם הקובץ
+      <input type="text" id="docName" autocomplete="off">
+    </label>
+    <label class="check"><input type="checkbox" id="ocrToggle" checked> טקסט שניתן לחיפוש והעתקה (OCR)</label>
+    <div class="field" id="langField">שפות המסמך
+      <div class="langs" id="langs"></div>
+    </div>
+  </div>
+  <div class="dock"><button class="btn primary big" id="buildBtn">יצירת PDF</button></div>
+</section>
+
+<!-- ═══ תיקון עמוד ═══ -->
+<section class="screen" id="scrCrop" hidden>
+  <header class="bar">
+    <button class="chip" id="cropCancel">ביטול</button>
+    <h1 id="cropTitle">עמוד</h1>
+    <button class="chip primary" id="cropSave">אישור</button>
+  </header>
+  <div class="cropstage" id="cropStage">
+    <canvas id="cropCanvas"></canvas>
+  </div>
+  <div class="cropctl">
+    <div class="seg" id="filterSeg">
+      <button data-f="auto">צבע משופר</button>
+      <button data-f="gray">אפור</button>
+      <button data-f="bw">שחור-לבן</button>
+      <button data-f="original">מקור</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="cropRotate">⟳ סיבוב</button>
+      <button class="btn" id="cropFull">כל התמונה</button>
+      <button class="btn" id="cropDetect">זיהוי מחדש</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="movePrev">הקדמה</button>
+      <button class="btn" id="moveNext">איחור</button>
+      <button class="btn danger" id="cropDelete">מחיקת העמוד</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ עיבוד ═══ -->
+<section class="screen center" id="scrBusy" hidden>
+  <div class="spinner"></div>
+  <p id="busyMsg" role="status">מעבד…</p>
+  <progress id="busyProg" max="100" value="0"></progress>
+  <button class="btn" id="busyCancel">ביטול</button>
+</section>
+
+<!-- ═══ מוכן ═══ -->
+<section class="screen" id="scrDone" hidden>
+  <header class="bar">
+    <button class="chip" id="backBtn">חזרה לתיקון</button>
+    <h1>המסמך מוכן</h1>
+    <span></span>
+  </header>
+  <div class="scroll">
+    <img id="donePreview" alt="העמוד הראשון במסמך">
+    <p class="filename" id="doneName" dir="auto"></p>
+    <p class="hint" id="doneInfo"></p>
+    <div class="report" id="doneReport"></div>
+    <button class="btn primary big" id="shareBtn">שיתוף</button>
+    <button class="btn big" id="downloadBtn">שמירה בטלפון</button>
+    <button class="btn big" id="editBtn">עריכה, חתימה ודחיסה</button>
+    <button class="btn big" id="copyBtn">העתקת הטקסט</button>
+    <button class="btn big" id="newBtn">סריקה חדשה</button>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="js/store.js"></script>
+<script src="js/imaging.js"></script>
+<script src="js/ocr.js"></script>
+<script src="js/scanner.js"></script>
+</body>
+</html>
